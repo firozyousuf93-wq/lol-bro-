@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LOL BRO — Online Shop</title>
+  <meta name="description" content="Shop the latest products at LOL BRO.">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--bg:#090909;--panel:#141414;--panel2:#1c1c1c;--gold:#e5b94f;--muted:#aaa;--line:#292929}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f5;font-family:Arial,Helvetica,sans-serif}
+    header{border-bottom:1px solid var(--line);padding:18px 6%;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;background:#090909ed;backdrop-filter:blur(10px);z-index:5}
+    .brand{font-size:25px;font-weight:900;letter-spacing:2px;color:var(--gold)}.brand span{color:#fff}
+    button{border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer}
+    .gold{background:var(--gold);color:#111}.darkbtn{background:#262626;color:#fff;border:1px solid #383838}
+    main{max-width:1120px;margin:auto;padding:34px 20px 70px}
+    .hero{padding:55px 24px;border:1px solid #332a17;border-radius:18px;background:radial-gradient(ellipse at top right,#3b2d12 0%,#15120c 36%,#111 75%);text-align:center}
+    .hero h1{font-size:clamp(38px,7vw,68px);margin:0 0 12px;letter-spacing:3px}.hero h1 em{font-style:normal;color:var(--gold)}
+    .hero p{color:#c5c5c5;margin:0;font-size:16px}
+    .sectionhead{display:flex;justify-content:space-between;align-items:center;margin:34px 0 18px;gap:12px}.sectionhead h2{margin:0;font-size:24px}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+    .card img{width:100%;height:210px;object-fit:cover;background:#222;display:block}
+    .cardbody{padding:15px}.card h3{margin:0 0 8px;font-size:18px}.desc{color:var(--muted);font-size:13px;line-height:1.5;min-height:38px}
+    .price{color:var(--gold);font-weight:800;font-size:19px;margin:13px 0}
+    .empty{border:1px dashed #444;padding:35px;text-align:center;color:var(--muted);border-radius:12px;grid-column:1/-1}
+    footer{text-align:center;color:#777;border-top:1px solid var(--line);padding:25px;font-size:13px}
+    .hidden{display:none!important}
+    .modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:auto}
+    .box{width:min(520px,100%);background:#151515;border:1px solid #393939;border-radius:15px;padding:22px;margin:auto}
+    .box h2{margin:0 0 18px;color:var(--gold)}label{display:block;font-size:13px;color:#ccc;margin:12px 0 6px}
+    input,textarea{width:100%;background:#090909;border:1px solid #3a3a3a;border-radius:8px;padding:12px;color:#fff;font:inherit}
+    textarea{min-height:80px;resize:vertical}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+    .notice{font-size:13px;color:#bbb;line-height:1.5;margin:10px 0}.status{margin-top:12px;color:var(--gold);font-size:13px;white-space:pre-wrap}
+    .adminlist{margin-top:18px;border-top:1px solid #333;padding-top:12px}.adminrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #292929;font-size:14px}
+    @media(max-width:520px){header{padding:14px 16px}.hero{padding:42px 16px}.sectionhead{align-items:flex-start}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">LOL <span>BRO</span></div>
+  <button class="darkbtn" id="adminOpen">Admin login</button>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>LOL <em>BRO</em></h1>
+    <p>Discover something you’ll love.</p>
+  </section>
+
+  <div class="sectionhead">
+    <h2>Our Products</h2>
+    <span id="count" style="color:#aaa;font-size:13px">Loading…</span>
+  </div>
+  <section class="products" id="products">
+    <div class="empty">Loading products…</div>
+  </section>
+</main>
+<footer>© <span id="year"></span> LOL BRO. All rights reserved.</footer>
+
+<div class="modal hidden" id="loginModal">
+  <div class="box">
+    <h2>Admin Login</h2>
+    <p class="notice">Only the shop administrator can sign in and manage products.</p>
+    <label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email">
+    <label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
+    <div class="actions">
+      <button class="gold" id="loginBtn">Log in</button>
+      <button class="darkbtn closeModal">Close</button>
+    </div>
+    <div class="status" id="loginStatus"></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="adminModal">
+  <div class="box">
+    <h2>LOL BRO Admin Panel</h2>
+    <p class="notice">Add a product. Visitors can see it on the shop homepage.</p>
+    <label>Product name</label><input id="pname" maxlength="80" placeholder="Example: Black T-shirt">
+    <label>Price (BDT)</label><input id="price" type="number" min="0" step="0.01" placeholder="Example: 500">
+    <label>Description</label><textarea id="description" maxlength="500" placeholder="Write a short description"></textarea>
+    <label>Product photo</label><input id="photo" type="file" accept="image/png,image/jpeg,image/webp">
+    <div class="actions">
+      <button class="gold" id="addBtn">Upload product</button>
+      <button class="darkbtn" id="logoutBtn">Log out</button>
+      <button class="darkbtn closeModal">Close</button>
+    </div>
+    <div class="status" id="adminStatus"></div>
+    <div class="adminlist">
+      <strong>Manage products</strong>
+      <div id="adminProducts" class="notice">Loading…</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 1) Replace these two values with your Supabase Project URL and publishable key.
+  const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL_HERE";
+  const SUPABASE_KEY = "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE";
+  const BUCKET = "product-images";
+
+  const configured = !SUPABASE_URL.includes("PASTE_") && !SUPABASE_KEY.includes("PASTE_");
+  const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  const $ = (id) => document.getElementById(id);
+  $("year").textContent = new Date().getFullYear();
+
+  function show(id){$(id).classList.remove("hidden")}
+  function hide(id){$(id).classList.add("hidden")}
+  document.querySelectorAll(".closeModal").forEach(b=>b.addEventListener("click",()=>{hide("loginModal");hide("adminModal")}));
+  $("adminOpen").addEventListener("click",async()=>{
+    if(!db){alert("First add your Supabase URL and publishable key in index.html.");return}
+    const {data:{session}}=await db.auth.getSession();
+    if(session){await openAdmin()}else{show("loginModal")}
+  });
+
+  function money(value){return "৳"+Number(value).toLocaleString("en-BD",{maximumFractionDigits:2})}
+  async function loadProducts(){
+    if(!db){$("products").innerHTML='<div class="empty">Website setup is not finished yet. Add your Supabase details in the code.</div>';$("count").textContent="Setup needed";return}
+    const {data,error}=await db.from("products").select("*").order("created_at",{ascending:false});
+    if(error){$("products").innerHTML='<div class="empty">Could not load products. Check your Supabase setup.</div>';$("count").textContent="";return}
+    $("count").textContent=(data.length)+" items";
+    $("products").innerHTML="";
+    if(!data.length){$("products").innerHTML='<div class="empty">No products yet. New products will appear here.</div>';return}
+    data.forEach(p=>{
+      const card=document.createElement("article");card.className="card";
+      const img=document.createElement("img");img.src=p.image_url;img.alt=p.name;img.loading="lazy";
+      const body=document.createElement("div");body.className="cardbody";
+      const title=document.createElement("h3");title.textContent=p.name;
+      const desc=document.createElement("div");desc.className="desc";desc.textContent=p.description||"";
+      const price=document.createElement("div");price.className="price";price.textContent=money(p.price);
+      body.append(title,desc,price);card.append(img,body);$("products").append(card);
+    });
+  }
+
+  $("loginBtn").addEventListener("click",async()=>{
+    $("loginStatus").textContent="Signing in…";
+    const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error){$("loginStatus").textContent=error.message;return}
+    $("loginStatus").textContent="Login successful.";
+    hide("loginModal");await openAdmin();
+  });
+
+  async function openAdmin(){show("adminModal");await loadAdminProducts()}
+  async function loadAdminProducts(){
+    const {data,error}=await db.from("products").select("id,name").order("created_at",{ascending:false});
+    if(error){$("adminProducts").textContent=error.message;return}
+    $("adminProducts").innerHTML="";
+    if(!data.length){$("adminProducts").textContent="No products yet.";return}
+    data.forEach(p=>{
+      const row=document.createElement("div");row.className="adminrow";
+      const name=document.createElement("span");name.textContent=p.name;
+      const del=document.createElement("button");del.className="darkbtn";del.textContent="Delete";
+      del.addEventListener("click",async()=>{
+        if(!confirm("Delete "+p.name+"?"))return;
+        const {error}=await db.from("products").delete().eq("id",p.id);
+        if(error){$("adminStatus").textContent=error.message;return}
+        $("adminStatus").textContent="Product deleted.";await loadAdminProducts();await loadProducts();
+      });
+      row.append(name,del);$("adminProducts").append(row);
+    });
+  }
+
+  $("addBtn").addEventListener("click",async()=>{
+    const name=$("pname").value.trim(),price=Number($("price").value),description=$("description").value.trim(),file=$("photo").files[0];
+    if(!name||!Number.isFinite(price)||price<0||!file){$("adminStatus").textContent="Enter a product name, valid price and photo.";return}
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){ $("adminStatus").textContent="Use JPG, PNG or WEBP images.";return}
+    if(file.size>3*1024*1024){$("adminStatus").textContent="Photo must be 3 MB or smaller.";return}
+    $("addBtn").disabled=true;$("adminStatus").textContent="Uploading photo…";
+    const path=crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const upload=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});
+    if(upload.error){$("adminStatus").textContent=upload.error.message;$("addBtn").disabled=false;return}
+    const {data:{publicUrl}}=db.storage.from(BUCKET).getPublicUrl(path);
+    $("adminStatus").textContent="Saving product…";
+    const {error}=await db.from("products").insert({name,price,description,image_url:publicUrl});
+    if(error){
+      await db.storage.from(BUCKET).remove([path]);
+      $("adminStatus").textContent=error.message;$("addBtn").disabled=false;return;
+    }
+    $("pname").value="";$("price").value="";$("description").value="";$("photo").value="";
+    $("adminStatus").textContent="Product uploaded successfully!";
+    $("addBtn").disabled=false;await loadProducts();await loadAdminProducts();
+  });
+
+  $("logoutBtn").addEventListener("click",async()=>{
+    await db.auth.signOut();hide("adminModal");$("adminStatus").textContent="";
+  });
+
+  if(db){
+    db.auth.onAuthStateChange((_event,session)=>{if(!session)hide("adminModal")});
+  }
+  loadProducts();
+</script>
+</body>
+</html>
